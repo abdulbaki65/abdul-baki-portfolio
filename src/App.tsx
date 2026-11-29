@@ -18,6 +18,22 @@ export default function App() {
   const [isCardOpen, setIsCardOpen] = useState<boolean>(false);
 
   useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem('ab_visited')) return;
+      window.sessionStorage.setItem('ab_visited', '1');
+    } catch {
+      // Ignore storage access errors in restricted browsing modes
+    }
+
+    fetch('/api/visit', {
+      method: 'POST',
+      keepalive: true,
+    }).catch(() => {
+      // Silently ignore errors in local or preview environments
+    });
+  }, []);
+
+  useEffect(() => {
     const sectionIds = NAV_ITEMS.map((item) => item.id);
     const elements = sectionIds
       .map((id) => document.getElementById(id))

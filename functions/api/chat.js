@@ -156,8 +156,45 @@ async function callGeminiModel(model, encodedKey, contents, generationConfig) {
 }
 
 /**
+ * Non-blocking insert of the latest Q&A pair into Cloudflare D1 (`chat_logs`).
+ * Never delays the HTTP response or throws if `DB` is unavailable.
+ * @param {any} context
+ * @param {string} question
+ * @param {string} reply
+ */
+function logChatToD1(context, question, reply) {
+  try {
+    const db = context?.env?.DB;
+    if (!db || typeof db.prepare !== 'function') return;
+
+    const savePromise = (async () => {
+      try {
+        await db
+          .prepare('INSERT INTO chat_logs (question, reply) VALUES (?, ?)')
+          .bind(question, reply)
+          .run();
+      } catch (dbErr) {
+        console.error(
+          '[KHIORA /api/chat] D1 chat_logs insert failed:',
+          dbErr instanceof Error ? dbErr.message : String(dbErr)
+        );
+      }
+    })();
+
+    if (typeof context?.waitUntil === 'function') {
+      context.waitUntil(savePromise);
+    }
+  } catch (err) {
+    console.error(
+      '[KHIORA /api/chat] Failed to schedule D1 chat log:',
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+}
+
+/**
  * Cloudflare Pages Function handler for POST /api/chat
- * @param {{ request: Request, env: Record<string, string | undefined> }} context
+ * @param {{ request: Request, env: Record<string, any>, waitUntil?: (promise: Promise<unknown>) => void }} context
  */
 export async function onRequestPost(context) {
   const apiKey =
@@ -356,6 +393,9 @@ export async function onRequestPost(context) {
 
         return jsonResponse({ status: 502, error: emptyErr }, 502);
       }
+
+      // Asynchronously log Q&A to Cloudflare D1 without delaying the response
+      logChatToD1(context, rawMessage, replyText);
 
       return jsonResponse({ reply: replyText }, 200);
     }
