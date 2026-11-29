@@ -66,7 +66,6 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'home', label: 'Home', href: '#home' },
   { id: 'about', label: 'About', href: '#about' },
   { id: 'skills', label: 'Skills', href: '#skills' },
-  { id: 'ee-tools', label: 'EE Tools', href: '#ee-tools' },
   { id: 'inspirations', label: 'Inspirations', href: '#inspirations' },
   { id: 'contact', label: 'Contact', href: '#contact' },
 ];

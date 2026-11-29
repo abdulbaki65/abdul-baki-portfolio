@@ -3,7 +3,6 @@ import { AboutSection } from './components/AboutSection';
 import { CircuitBackground } from './components/CircuitBackground';
 import { ContactSection } from './components/ContactSection';
 import { DigitalCardModal } from './components/DigitalCardModal';
-import { EEToolsSection } from './components/EEToolsSection';
 import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
 import { InspirationsSection } from './components/InspirationsSection';
@@ -62,8 +61,6 @@ export default function App() {
             <AboutSection />
             <SectionDivider variant="circuit" accent="cyan" />
             <SkillsSection />
-            <SectionDivider variant="sine" accent="cyan" />
-            <EEToolsSection />
             <SectionDivider variant="sine" accent="amber" />
             <InspirationsSection />
             <SectionDivider variant="circuit" accent="cyan" />

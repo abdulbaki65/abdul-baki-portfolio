@@ -42,55 +42,6 @@ export interface SiteTranslations {
     subtitle: string;
     items: Record<string, TranslatedSkill>;
   };
-  eeTools: {
-    kicker: string;
-    heading: string;
-    subtitle: string;
-    tabLoad: string;
-    tabBill: string;
-    load: {
-      appliancesTitle: string;
-      reset: string;
-      qtyLabel: string;
-      hoursLabel: string;
-      hoursUnit: string;
-      pumpHpLabel: string;
-      customLoadLabel: string;
-      customLoadHint: string;
-      summaryTitle: string;
-      totalPower: string;
-      estimatedCurrent: string;
-      currentFormulaNote: string;
-      cableLabel: string;
-      mcbLabel: string;
-      dailyEnergyPreview: string;
-      emptyPrompt: string;
-      sendToBill: string;
-      disclaimer: string;
-      appliances: Record<string, string>;
-      phaseNote: string;
-    };
-    bill: {
-      inputsTitle: string;
-      rateLabel: string;
-      rateHint: string;
-      breakdownTitle: string;
-      editAppliancesBtn: string;
-      emptyBreakdown: string;
-      customRowLabel: string;
-      connectedLoadLabel: string;
-      summaryTitle: string;
-      dailyUnits: string;
-      monthlyUnits: string;
-      estimatedBill: string;
-      dailyCostLabel: string;
-      unitsSuffix: string;
-      currencySymbol: string;
-      bdtLabel: string;
-      note: string;
-      reset: string;
-    };
-  };
   digitalCard: {
     buttonLabel: string;
     modalKicker: string;
@@ -188,7 +139,6 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
         home: 'Home',
         about: 'About',
         skills: 'Skills',
-        'ee-tools': 'EE Tools',
         inspirations: 'Inspirations',
         contact: 'Contact',
       },
@@ -268,65 +218,6 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
           description:
             'Exploring modern engineering tools, smart home automation concepts, and emerging AI technologies.',
         },
-      },
-    },
-    eeTools: {
-      kicker: 'Interactive Utilities',
-      heading: 'EE Tools — Electrical Quick Calculators',
-      subtitle:
-        'Estimate residential house load, single-phase current, general cable/MCB sizing, and accurate per-appliance monthly electricity bills.',
-      tabLoad: 'House Load & Wire Estimator',
-      tabBill: 'Electricity Bill (kWh) Estimator',
-      load: {
-        appliancesTitle: 'Appliances, Quantity & Daily Hours',
-        reset: 'Reset',
-        qtyLabel: 'Qty',
-        hoursLabel: 'Hrs/day',
-        hoursUnit: 'h/d',
-        pumpHpLabel: 'Motor Rating',
-        customLoadLabel: 'Custom Additional Load',
-        customLoadHint: 'e.g. iron, microwave, induction cooker',
-        summaryTitle: 'Live Load Calculation',
-        totalPower: 'Total Connected Load',
-        estimatedCurrent: 'Estimated Current (220V, PF 0.85)',
-        currentFormulaNote: 'Formula: I = P / (220 × 0.85)',
-        cableLabel: 'Reference Main Cable Size',
-        mcbLabel: 'Suggested MCB Rating',
-        dailyEnergyPreview: 'Auto Daily Usage',
-        emptyPrompt: 'Add appliances to calculate',
-        sendToBill: 'View Detailed Monthly Bill',
-        disclaimer:
-          'General reference only: final cable gauge and MCB breaker selection depend on cable length (voltage drop), conduit type, earthing, and on-site inspection by a certified electrician.',
-        appliances: {
-          led: 'LED Light',
-          fan: 'Ceiling Fan',
-          tv: 'Television (TV)',
-          fridge: 'Refrigerator',
-          pump: 'Water Pump',
-          ac: 'AC (1.5 Ton)',
-        },
-        phaseNote: 'High load — consider split circuits or 3-phase review',
-      },
-      bill: {
-        inputsTitle: 'Tariff Rate & Appliance Breakdown',
-        rateLabel: 'Rate per Unit (BDT / kWh)',
-        rateHint: 'Default 8.5 BDT/kWh (adjust to your tariff slab)',
-        breakdownTitle: 'Per-Appliance Daily Units (Watt × Qty × Hrs / 1000)',
-        editAppliancesBtn: 'Edit Appliances / Qty',
-        emptyBreakdown:
-          'No active appliances selected. Add quantities in the House Load tab to calculate your bill automatically.',
-        customRowLabel: 'Custom Load',
-        connectedLoadLabel: 'Connected Load',
-        summaryTitle: 'Estimated Energy & Monthly Bill',
-        dailyUnits: 'Daily Consumption',
-        monthlyUnits: 'Monthly Units (30 Days)',
-        estimatedBill: 'Estimated Monthly Bill',
-        dailyCostLabel: 'Approx. daily cost',
-        unitsSuffix: 'kWh',
-        currencySymbol: '৳',
-        bdtLabel: 'BDT',
-        note: 'Calculated automatically from each appliance’s individual daily hours. Actual utility bills may vary slightly depending on progressive tariff slabs, demand charge, meter rent, and VAT.',
-        reset: 'Reset Defaults',
       },
     },
     digitalCard: {
@@ -439,7 +330,6 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
         home: 'হোম',
         about: 'আমার সম্পর্কে',
         skills: 'দক্ষতা',
-        'ee-tools': 'ইই টুলস',
         inspirations: 'অনুপ্রেরণা',
         contact: 'যোগাযোগ',
       },
@@ -519,65 +409,6 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
           description:
             'আধুনিক ইঞ্জিনিয়ারিং টুলস, স্মার্ট হোম অটোমেশন ধারণা এবং নতুন কৃত্রিম বুদ্ধিমত্তা (AI) প্রযুক্তি অন্বেষণ।',
         },
-      },
-    },
-    eeTools: {
-      kicker: 'ইন্টারেক্টিভ ইঞ্জিনিয়ারিং টুলস',
-      heading: 'ইই টুলস — ইলেকট্রিক্যাল কুইক ক্যালকুলেটর',
-      subtitle:
-        'বাসাবাড়ির মোট লোড, সিঙ্গেল-ফেজ কারেন্ট, তার ও MCB-এর সাধারণ ধারণা এবং প্রতিটি যন্ত্রের আলাদা ব্যবহারের ঘণ্টা অনুযায়ী সঠিক মাসিক বিদ্যুৎ বিল হিসাব করুন।',
-      tabLoad: 'হাউজ লোড ও তার নির্ণায়ক',
-      tabBill: 'বিদ্যুৎ বিল (ইউনিট) হিসাব',
-      load: {
-        appliancesTitle: 'যন্ত্রপাতি, সংখ্যা ও দৈনিক ব্যবহারের ঘণ্টা',
-        reset: 'রিসেট',
-        qtyLabel: 'সংখ্যা',
-        hoursLabel: 'ঘণ্টা/দিন',
-        hoursUnit: 'ঘণ্টা/দিন',
-        pumpHpLabel: 'মোটরের ক্ষমতা',
-        customLoadLabel: 'অতিরিক্ত কাস্টম লোড',
-        customLoadHint: 'যেমন: ইস্ত্রি, মাইক্রোওয়েভ, ইন্ডাকশন কুকার',
-        summaryTitle: 'তাৎক্ষণিক লোড হিসাব',
-        totalPower: 'মোট সংযুক্ত লোড',
-        estimatedCurrent: 'আনুমানিক কারেন্ট (২২০V, PF 0.85)',
-        currentFormulaNote: 'সূত্র: I = P / (220 × 0.85)',
-        cableLabel: 'মেইন তারের সাধারণ সাইজ',
-        mcbLabel: 'সম্ভাব্য MCB ব্রেকার রেটিং',
-        dailyEnergyPreview: 'দৈনিক আনুমানিক ইউনিট',
-        emptyPrompt: 'হিসাব দেখতে যন্ত্র যোগ করুন',
-        sendToBill: 'বিস্তারিত মাসিক বিল দেখুন',
-        disclaimer:
-          'সতর্কতা: এটি একটি সাধারণ প্রাথমিক ধারণা মাত্র। চূড়ান্ত তারের সাইজ ও MCB নির্বাচন তারের দূরত্ব (ভোল্টেজ ড্রপ), ওয়্যারিং পদ্ধতি ও সরেজমিন পরিদর্শনের ওপর নির্ভর করে।',
-        appliances: {
-          led: 'এলইডি লাইট (LED)',
-          fan: 'সিলিং ফ্যান',
-          tv: 'টেলিভিশন (TV)',
-          fridge: 'ফ্রিজ (Refrigerator)',
-          pump: 'পানির পাম্প',
-          ac: 'এসি (১.৫ টন)',
-        },
-        phaseNote: 'অধিক লোড — একাধিক সার্কিট বা থ্রি-ফেজ যাচাই করুন',
-      },
-      bill: {
-        inputsTitle: 'ইউনিট দর ও যন্ত্রভিত্তিক হিসাব',
-        rateLabel: 'প্রতি ইউনিট দর (টাকা / kWh)',
-        rateHint: 'ডিফল্ট ৮.৫ টাকা/ইউনিট (আপনার ট্যারিফ অনুযায়ী বদলান)',
-        breakdownTitle: 'যন্ত্রভিত্তিক দৈনিক ইউনিট (ওয়াট × সংখ্যা × ঘণ্টা ÷ ১০০০)',
-        editAppliancesBtn: 'যন্ত্র ও সংখ্যা পরিবর্তন করুন',
-        emptyBreakdown:
-          'কোনো যন্ত্র নির্বাচিত নেই। স্বয়ংক্রিয় বিল হিসাব দেখতে হাউজ লোড ট্যাবে গিয়ে যন্ত্রের সংখ্যা যোগ করুন।',
-        customRowLabel: 'কাস্টম লোড',
-        connectedLoadLabel: 'সংযুক্ত লোড',
-        summaryTitle: 'আনুমানিক ইউনিট ও মাসিক বিল',
-        dailyUnits: 'দৈনিক ইউনিট',
-        monthlyUnits: 'মাসিক ইউনিট (৩০ দিন)',
-        estimatedBill: 'আনুমানিক মাসিক বিল',
-        dailyCostLabel: 'আনুমানিক দৈনিক খরচ',
-        unitsSuffix: 'ইউনিট (kWh)',
-        currencySymbol: '৳',
-        bdtLabel: 'টাকা',
-        note: 'প্রতিটি যন্ত্রের আলাদা দৈনিক ব্যবহারের ঘণ্টা যোগ করে এই হিসাব তৈরি করা হয়েছে। বিদ্যুৎ বিলের স্ল্যাব, ডিমান্ড চার্জ, মিটার ভাড়া ও ভ্যাটের কারণে প্রকৃত বিল কিছুটা ভিন্ন হতে পারে।',
-        reset: 'ডিফল্ট রিসেট',
       },
     },
     digitalCard: {
