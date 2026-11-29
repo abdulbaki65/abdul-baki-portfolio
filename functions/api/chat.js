@@ -1,25 +1,30 @@
 const GEMINI_API_BASE =
   'https://generativelanguage.googleapis.com/v1beta/models';
 
-const MODEL_FALLBACK_LIST = [
-  'gemini-3.5-flash-lite',
-  'gemini-3.6-flash',
-  'gemini-3.8-flash',
-];
+const FETCH_TIMEOUT_MS = 4500;
 
 const BASE_GENERATION_CONFIG = {
-  maxOutputTokens: 1500,
-  temperature: 0.7,
+  maxOutputTokens: 450,
+  temperature: 0.6,
 };
 
-const FAST_GENERATION_CONFIG = {
-  ...BASE_GENERATION_CONFIG,
-  thinkingConfig: {
-    thinkingBudget: 0,
+const MODEL_STRATEGIES = [
+  {
+    model: 'gemini-3.5-flash-lite',
+    generationConfig: BASE_GENERATION_CONFIG,
   },
-};
+  {
+    model: 'gemini-3.6-flash',
+    generationConfig: {
+      ...BASE_GENERATION_CONFIG,
+      thinkingConfig: {
+        thinkingBudget: 0,
+      },
+    },
+  },
+];
 
-const SYSTEM_INSTRUCTION = `You are KHIORA, the smart, friendly AI assistant on Abdul Baki's Electrical Engineering portfolio website.
+const SYSTEM_INSTRUCTION = `You are KHIORA, the fast, friendly AI assistant on Abdul Baki's Electrical Engineering portfolio website.
 
 Portfolio facts about Abdul Baki:
 - Electrical Engineering student at Bogura Government Polytechnic Institute (বগুড়া সরকারি পলিটেকনিক ইনস্টিটিউট), Bogura, Bangladesh. Never mention or invent any semester number.
@@ -30,11 +35,11 @@ Portfolio facts about Abdul Baki:
 
 Rules:
 - Auto-detect each message's language regardless of UI language: pure Bengali -> natural Bengali; pure English -> clear English; mixed Bengali-English or Banglish -> clear natural Bengali (keeping standard English technical terms like MCB, Voltage, Phase, EIM LV-3 where helpful).
-- Answer BOTH portfolio questions about Abdul Baki AND any general, technical, Electrical Engineering, house wiring, science, or study questions accurately and clearly.
-- Keep simple answers concise; break complex/difficult questions into clear step-by-step points with practical examples. Include a brief safety tip for live electrical work.`;
+- Answer BOTH portfolio questions about Abdul Baki AND any general, technical, Electrical Engineering, house wiring, science, or study questions accurately.
+- Give crisp, direct answers (2–4 sentences or short bullet points) unless the user explicitly asks for a long or detailed explanation. Include a brief safety tip for live electrical work.`;
 
 const MAX_MESSAGE_LENGTH = 1500;
-const MAX_HISTORY_ITEMS = 10;
+const MAX_HISTORY_ITEMS = 6;
 
 /**
  * Helper to create a JSON Response with safe headers.
@@ -96,7 +101,7 @@ function extractReplyText(geminiData) {
 }
 
 /**
- * Call a specific Gemini model once with a given generationConfig.
+ * Call a specific Gemini model once with a 4.5-second AbortController timeout.
  * @param {string} model
  * @param {string} encodedKey
  * @param {Array<{ role: "user" | "model", parts: Array<{ text: string }> }>} contents
@@ -104,29 +109,50 @@ function extractReplyText(geminiData) {
  */
 async function callGeminiModel(model, encodedKey, contents, generationConfig) {
   const endpointUrl = `${GEMINI_API_BASE}/${model}:generateContent?key=${encodedKey}`;
-  const response = await fetch(endpointUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: SYSTEM_INSTRUCTION }],
-      },
-      contents,
-      generationConfig,
-    }),
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
-  const rawText = await response.text();
-  let data = null;
   try {
-    data = rawText ? JSON.parse(rawText) : null;
-  } catch {
-    data = null;
-  }
+    const response = await fetch(endpointUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: SYSTEM_INSTRUCTION }],
+        },
+        contents,
+        generationConfig,
+      }),
+      signal: controller.signal,
+    });
 
-  return { response, data, rawText };
+    const rawText = await response.text();
+    let data = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      data = null;
+    }
+
+    return { response, data, rawText, timedOut: false, networkError: null };
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    return {
+      response: null,
+      data: null,
+      rawText: '',
+      timedOut: isAbort,
+      networkError: isAbort
+        ? `Model "${model}" timed out after ${FETCH_TIMEOUT_MS}ms.`
+        : err instanceof Error
+          ? err.message
+          : 'Network error calling Gemini API.',
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 /**
@@ -221,20 +247,24 @@ export async function onRequestPost(context) {
     let lastStatus = 502;
     let lastError = 'Unable to generate a response right now. Please try again.';
 
-    for (let i = 0; i < MODEL_FALLBACK_LIST.length; i++) {
-      const model = MODEL_FALLBACK_LIST[i];
-      const hasNextModel = i < MODEL_FALLBACK_LIST.length - 1;
+    for (let i = 0; i < MODEL_STRATEGIES.length; i++) {
+      const { model, generationConfig } = MODEL_STRATEGIES[i];
+      const hasNextModel = i < MODEL_STRATEGIES.length - 1;
 
-      // First try with thinkingBudget: 0 for fast 1–2s replies
       let attempt = await callGeminiModel(
         model,
         encodedKey,
         contents,
-        FAST_GENERATION_CONFIG
+        generationConfig
       );
 
-      // If this model rejects thinkingConfig (HTTP 400), immediately retry the same model without thinkingConfig
-      if (!attempt.response.ok && attempt.response.status === 400) {
+      // If fallback model rejects thinkingConfig (HTTP 400), retry once without thinkingConfig
+      if (
+        attempt.response &&
+        !attempt.response.ok &&
+        attempt.response.status === 400 &&
+        'thinkingConfig' in generationConfig
+      ) {
         const errLower = String(
           attempt.data?.error?.message || attempt.rawText || ''
         ).toLowerCase();
@@ -249,6 +279,28 @@ export async function onRequestPost(context) {
             BASE_GENERATION_CONFIG
           );
         }
+      }
+
+      // Handle timeout or network failure
+      if (!attempt.response) {
+        const status = attempt.timedOut ? 504 : 502;
+        const safeError = sanitizeErrorText(
+          String(attempt.networkError || 'Request failed.'),
+          apiKey
+        );
+        lastStatus = status;
+        lastError = safeError;
+
+        console.error(
+          `[KHIORA /api/chat] Model "${model}" ${attempt.timedOut ? 'timed out' : 'network error'} (${status}):`,
+          safeError
+        );
+
+        if (hasNextModel) {
+          continue;
+        }
+
+        return jsonResponse({ status, error: safeError }, status);
       }
 
       if (!attempt.response.ok) {
@@ -298,7 +350,6 @@ export async function onRequestPost(context) {
         lastStatus = 502;
         lastError = emptyErr;
 
-        // Fall back to the next model instead of returning an empty 200 reply
         if (hasNextModel) {
           continue;
         }

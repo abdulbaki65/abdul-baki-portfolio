@@ -339,10 +339,12 @@ export function KhioraChatbot() {
       text: trimmed,
     };
 
-    // Build strictly alternating user/model history from completed turns only
-    const rawValidMessages = messages.filter(
-      (m) => m.id !== 'welcome' && !m.isNotice && m.text.trim().length > 0
-    );
+    // Send only the last 6 messages, normalized into strictly alternating user/model turns
+    const rawValidMessages = messages
+      .slice(-6)
+      .filter(
+        (m) => m.id !== 'welcome' && !m.isNotice && m.text.trim().length > 0
+      );
     const historyPayload: Array<{ role: 'user' | 'model'; text: string }> = [];
     for (const msg of rawValidMessages) {
       const role: 'user' | 'model' = msg.role === 'user' ? 'user' : 'model';
@@ -357,7 +359,7 @@ export function KhioraChatbot() {
     ) {
       historyPayload.pop();
     }
-    const trimmedHistory = historyPayload.slice(-8);
+    const trimmedHistory = historyPayload;
 
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
