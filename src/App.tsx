@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
+import { AdminDashboardModal } from './components/AdminDashboardModal';
 import { CircuitBackground } from './components/CircuitBackground';
 import { ContactSection } from './components/ContactSection';
 import { DigitalCardModal } from './components/DigitalCardModal';
@@ -16,6 +17,7 @@ import { NAV_ITEMS } from './data/portfolioData';
 export default function App() {
   const [activeSection, setActiveSection] = useState<string>('home');
   const [isCardOpen, setIsCardOpen] = useState<boolean>(false);
+  const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -83,12 +85,16 @@ export default function App() {
             <ContactSection onOpenDigitalCard={openDigitalCard} />
           </main>
 
-          <Footer />
+          <Footer onOpenAdmin={() => setIsAdminOpen(true)} />
         </div>
 
         <DigitalCardModal
           isOpen={isCardOpen}
           onClose={() => setIsCardOpen(false)}
+        />
+        <AdminDashboardModal
+          isOpen={isAdminOpen}
+          onClose={() => setIsAdminOpen(false)}
         />
         <KhioraChatbot />
       </div>
