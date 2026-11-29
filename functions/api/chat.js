@@ -179,6 +179,19 @@ function logChatToD1(context, question, reply) {
           dbErr instanceof Error ? dbErr.message : String(dbErr)
         );
       }
+
+      try {
+        await db
+          .prepare(
+            "DELETE FROM chat_logs WHERE created_at < datetime('now', '-15 days')"
+          )
+          .run();
+      } catch (cleanupErr) {
+        console.error(
+          '[KHIORA /api/chat] D1 chat_logs 15-day cleanup failed:',
+          cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr)
+        );
+      }
     })();
 
     if (typeof context?.waitUntil === 'function') {

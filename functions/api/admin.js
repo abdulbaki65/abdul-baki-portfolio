@@ -117,6 +117,19 @@ export async function onRequestPost(context) {
 
     const todayDate = getDhakaDateString();
 
+    try {
+      await db
+        .prepare(
+          "DELETE FROM chat_logs WHERE created_at < datetime('now', '-15 days')"
+        )
+        .run();
+    } catch (cleanupErr) {
+      console.error(
+        '[Portfolio /api/admin] D1 chat_logs 15-day cleanup failed:',
+        cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr)
+      );
+    }
+
     const [totalVisitsRow, dailyVisitsResult, chatLogsResult, totalQuestionsRow] =
       await Promise.all([
         db
