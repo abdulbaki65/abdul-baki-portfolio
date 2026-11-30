@@ -66,6 +66,35 @@ export interface SiteTranslations {
     headingAccent?: string;
     subtitle: string;
   };
+  guestbook: {
+    kicker: string;
+    headingMain: string;
+    headingAccent?: string;
+    subtitle: string;
+    formTitle: string;
+    formSubtitle: string;
+    labelName: string;
+    placeholderName: string;
+    labelRole: string;
+    placeholderRole: string;
+    labelMessage: string;
+    placeholderMessage: string;
+    submitButton: string;
+    submittingButton: string;
+    successMessage: string;
+    previewNote: string;
+    errorFallback: string;
+    validation: {
+      nameRequired: string;
+      nameTooLong: string;
+      roleTooLong: string;
+      messageRequired: string;
+      messageTooLong: string;
+    };
+    reviewsHeading: string;
+    emptyState: string;
+    defaultRole: string;
+  };
   contact: {
     kicker: string;
     heading: string;
@@ -243,6 +272,42 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
       headingMain: 'Inspirations & History',
       headingAccent: '(অনুপ্রেরণা ও ইতিহাস)',
       subtitle: 'ইতিহাস, আদর্শ ও শিক্ষণীয় ঘটনাবলি',
+    },
+    guestbook: {
+      kicker: 'Community Voices',
+      headingMain: 'Visitor Guestbook',
+      headingAccent: '(অতিথিদের মতামত)',
+      subtitle:
+        'Visited my portfolio? Leave a short note, review, or word of encouragement below.',
+      formTitle: 'Leave a Note or Review',
+      formSubtitle:
+        'Submissions are reviewed before publishing to keep the guestbook welcoming.',
+      labelName: 'Name',
+      placeholderName: 'e.g. Rafiqul Islam',
+      labelRole: 'Role / Identity',
+      placeholderRole: 'e.g. Student, Client, Friend',
+      labelMessage: 'Message',
+      placeholderMessage:
+        'Share your feedback, appreciation, or thoughts (max 300 characters)...',
+      submitButton: 'Submit Review',
+      submittingButton: 'Submitting...',
+      successMessage:
+        'Thank you! Your review will appear once approved by the admin.',
+      previewNote:
+        'Guestbook submissions connect live to Cloudflare D1 once deployed on Cloudflare Pages.',
+      errorFallback:
+        'Unable to submit your review right now. Please try again.',
+      validation: {
+        nameRequired: 'Please enter your name.',
+        nameTooLong: 'Name must be 60 characters or fewer.',
+        roleTooLong: 'Role must be 60 characters or fewer.',
+        messageRequired: 'Please write a short message.',
+        messageTooLong: 'Message must be 300 characters or fewer.',
+      },
+      reviewsHeading: 'Approved Reviews',
+      emptyState:
+        'No approved reviews yet. Be the first visitor to leave a note!',
+      defaultRole: 'Visitor',
     },
     contact: {
       kicker: 'Get In Touch',
@@ -433,6 +498,41 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
       kicker: 'জ্ঞান ও অনুপ্রেরণা',
       headingMain: 'অনুপ্রেরণা ও ইতিহাস',
       subtitle: 'ইতিহাস, আদর্শ ও শিক্ষণীয় ঘটনাবলি',
+    },
+    guestbook: {
+      kicker: 'ভিজিটর গেস্টবুক',
+      headingMain: 'অতিথিদের মতামত',
+      subtitle:
+        'আমার পোর্টফোলিওটি কেমন লাগল? নিচে আপনার সংক্ষিপ্ত মতামত, পরামর্শ বা শুভেচ্ছা বার্তা লিখে যান।',
+      formTitle: 'আপনার মতামত লিখুন',
+      formSubtitle:
+        'গেস্টবুকটি সুন্দর ও নিরাপদ রাখতে প্রতিটি মতামত অ্যাডমিন অনুমোদনের পর প্রকাশ করা হয়।',
+      labelName: 'আপনার নাম',
+      placeholderName: 'যেমন: রফিকুল ইসলাম',
+      labelRole: 'পরিচয় / পেশা',
+      placeholderRole: 'যেমন: শিক্ষার্থী, ক্লায়েন্ট, বন্ধু',
+      labelMessage: 'আপনার মতামত',
+      placeholderMessage:
+        'আপনার অভিজ্ঞতা, প্রশংসা বা পরামর্শ লিখুন (সর্বোচ্চ ৩০০ অক্ষর)...',
+      submitButton: 'মতামত জমা দিন',
+      submittingButton: 'জমা দেওয়া হচ্ছে...',
+      successMessage:
+        'ধন্যবাদ! অ্যাডমিন অনুমোদন করার পর আপনার মতামতটি এখানে প্রদর্শিত হবে।',
+      previewNote:
+        'Cloudflare Pages-এ লাইভ হলে গেস্টবুক স্বয়ংক্রিয়ভাবে Cloudflare D1 ডাটাবেজের সাথে যুক্ত হয়ে কাজ করবে।',
+      errorFallback:
+        'এই মুহূর্তে আপনার মতামত জমা দেওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      validation: {
+        nameRequired: 'অনুগ্রহ করে আপনার নাম লিখুন।',
+        nameTooLong: 'নাম সর্বোচ্চ ৬০ অক্ষরের মধ্যে হতে হবে।',
+        roleTooLong: 'পরিচয় সর্বোচ্চ ৬০ অক্ষরের মধ্যে হতে হবে।',
+        messageRequired: 'অনুগ্রহ করে একটি সংক্ষিপ্ত মতামত লিখুন।',
+        messageTooLong: 'মতামত সর্বোচ্চ ৩০০ অক্ষরের মধ্যে হতে হবে।',
+      },
+      reviewsHeading: 'অনুমোদিত মতামতসমূহ',
+      emptyState:
+        'এখনো কোনো অনুমোদিত মতামত নেই। প্রথম অতিথি হিসেবে আপনার মতামত লিখে যান!',
+      defaultRole: 'অতিথি',
     },
     contact: {
       kicker: 'যোগাযোগ করুন',

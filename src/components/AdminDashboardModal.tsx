@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   BarChart3,
+  BookMarked,
   CalendarDays,
+  Check,
   Eye,
   EyeOff,
   Loader2,
@@ -10,6 +12,7 @@ import {
   MessageSquareText,
   RefreshCw,
   ShieldCheck,
+  Trash2,
   TrendingUp,
   Users,
   X,
@@ -28,6 +31,15 @@ interface ChatLogRow {
   created_at: string | null;
 }
 
+interface GuestbookEntryRow {
+  id: number;
+  name: string;
+  role: string;
+  message: string;
+  approved: number;
+  created_at: string | null;
+}
+
 interface AdminAnalyticsData {
   today_date: string;
   today_visits: number;
@@ -35,6 +47,7 @@ interface AdminAnalyticsData {
   total_questions: number;
   daily_visits: DailyVisitRow[];
   chat_logs: ChatLogRow[];
+  guestbook_entries: GuestbookEntryRow[];
 }
 
 interface AdminDashboardModalProps {
@@ -77,6 +90,7 @@ export function AdminDashboardModal({
   const [sessionPassword, setSessionPassword] = useState<string | null>(null);
   const [data, setData] = useState<AdminAnalyticsData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [moderatingId, setModeratingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
@@ -90,6 +104,7 @@ export function AdminDashboardModal({
     setError(null);
     setLastSyncedAt(null);
     setIsLoading(false);
+    setModeratingId(null);
     onClose();
   };
 
@@ -118,8 +133,18 @@ export function AdminDashboardModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  const fetchAnalytics = async (passwordToUse: string) => {
-    setIsLoading(true);
+  const fetchAnalytics = async (
+    passwordToUse: string,
+    moderation?: {
+      action: 'approve_guestbook' | 'delete_guestbook';
+      id: number;
+    }
+  ) => {
+    if (moderation) {
+      setModeratingId(moderation.id);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
 
     try {
@@ -129,7 +154,15 @@ export function AdminDashboardModal({
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({ password: passwordToUse }),
+        body: JSON.stringify(
+          moderation
+            ? {
+                password: passwordToUse,
+                action: moderation.action,
+                id: moderation.id,
+              }
+            : { password: passwordToUse }
+        ),
       });
 
       const contentType = response.headers.get('content-type') || '';
@@ -166,6 +199,9 @@ export function AdminDashboardModal({
           ? payload.daily_visits
           : [],
         chat_logs: Array.isArray(payload?.chat_logs) ? payload.chat_logs : [],
+        guestbook_entries: Array.isArray(payload?.guestbook_entries)
+          ? payload.guestbook_entries
+          : [],
       });
       setLastSyncedAt(
         new Intl.DateTimeFormat('en-GB', {
@@ -176,10 +212,15 @@ export function AdminDashboardModal({
           hour12: true,
         }).format(new Date())
       );
+
+      if (moderation) {
+        window.dispatchEvent(new CustomEvent('guestbook-updated'));
+      }
     } catch {
       setError('Unable to reach /api/admin. Check your connection and try again.');
     } finally {
       setIsLoading(false);
+      setModeratingId(null);
     }
   };
 
@@ -190,8 +231,16 @@ export function AdminDashboardModal({
   };
 
   const handleRefresh = () => {
-    if (!sessionPassword || isLoading) return;
+    if (!sessionPassword || isLoading || moderatingId !== null) return;
     void fetchAnalytics(sessionPassword);
+  };
+
+  const handleModerateGuestbook = (
+    action: 'approve_guestbook' | 'delete_guestbook',
+    id: number
+  ) => {
+    if (!sessionPassword || isLoading || moderatingId !== null) return;
+    void fetchAnalytics(sessionPassword, { action, id });
   };
 
   const maxDailyCount =
@@ -577,6 +626,145 @@ export function AdminDashboardModal({
                     )}
                   </section>
                 </div>
+
+                {/* Guestbook Approvals Moderation Section */}
+                <section className="rounded-xl border border-slate-800/90 bg-[#070B14]/75 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+                    <div className="flex items-center gap-2">
+                      <BookMarked
+                        className="h-4 w-4 text-[#00E5FF]"
+                        aria-hidden="true"
+                      />
+                      <h3 className="font-display text-sm font-bold text-slate-100">
+                        Guestbook Approvals
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px] tabular-nums">
+                      <span className="font-semibold text-[#FFB300]">
+                        Pending:{' '}
+                        {
+                          data.guestbook_entries.filter(
+                            (item) => item.approved !== 1
+                          ).length
+                        }
+                      </span>
+                      <span className="text-slate-400">
+                        Total: {data.guestbook_entries.length}
+                      </span>
+                    </div>
+                  </div>
+
+                  {data.guestbook_entries.length === 0 ? (
+                    <p className="py-7 text-center text-xs text-slate-400">
+                      No guestbook reviews submitted yet.
+                    </p>
+                  ) : (
+                    <div className="font-bn mt-3 max-h-[320px] space-y-3 overflow-y-auto pr-1">
+                      {data.guestbook_entries.map((entry) => {
+                        const isApproved = entry.approved === 1;
+                        const isBusy = moderatingId === entry.id;
+
+                        return (
+                          <article
+                            key={entry.id}
+                            className={`rounded-xl border p-3.5 ${
+                              isApproved
+                                ? 'border-slate-800/90 bg-[#0F172A]/60'
+                                : 'border-[#FFB300]/35 bg-[#FFB300]/[0.06]'
+                            }`}
+                          >
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                                  <span className="font-bold text-slate-100">
+                                    {entry.name}
+                                  </span>
+                                  {entry.role && (
+                                    <span className="text-slate-400">
+                                      • {entry.role}
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`font-display text-[11px] font-semibold ${
+                                      isApproved
+                                        ? 'text-[#00E5FF]'
+                                        : 'text-[#FFB300]'
+                                    }`}
+                                  >
+                                    [{isApproved ? 'Approved' : 'Pending'}]
+                                  </span>
+                                </div>
+
+                                <p className="mt-2 text-xs leading-relaxed text-slate-200 whitespace-pre-wrap break-words">
+                                  “{entry.message}”
+                                </p>
+
+                                <p className="mt-1.5 text-[11px] text-slate-500 tabular-nums">
+                                  #{entry.id} •{' '}
+                                  {formatDhakaTimestamp(entry.created_at)}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                {!isApproved && (
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || moderatingId !== null}
+                                    onClick={() =>
+                                      handleModerateGuestbook(
+                                        'approve_guestbook',
+                                        entry.id
+                                      )
+                                    }
+                                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#00E5FF]/50 bg-[#00E5FF]/15 px-3 py-1.5 text-xs font-semibold text-[#00E5FF] transition-colors hover:bg-[#00E5FF] hover:text-[#070B14] disabled:opacity-50 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00E5FF]"
+                                  >
+                                    {isBusy ? (
+                                      <Loader2
+                                        className="h-3.5 w-3.5 animate-spin"
+                                        aria-hidden="true"
+                                      />
+                                    ) : (
+                                      <Check
+                                        className="h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                    <span>Approve ✓</span>
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  disabled={isBusy || moderatingId !== null}
+                                  onClick={() =>
+                                    handleModerateGuestbook(
+                                      'delete_guestbook',
+                                      entry.id
+                                    )
+                                  }
+                                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/12 px-3 py-1.5 text-xs font-semibold text-rose-300 transition-colors hover:bg-rose-500 hover:text-white disabled:opacity-50 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400"
+                                >
+                                  {isBusy ? (
+                                    <Loader2
+                                      className="h-3.5 w-3.5 animate-spin"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <Trash2
+                                      className="h-3.5 w-3.5"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <span>Delete ✕</span>
+                                </button>
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
 
                 {lastSyncedAt && (
                   <p className="text-right text-[11px] text-slate-500 tabular-nums">

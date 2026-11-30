@@ -5,6 +5,7 @@ import { CircuitBackground } from './components/CircuitBackground';
 import { ContactSection } from './components/ContactSection';
 import { DigitalCardModal } from './components/DigitalCardModal';
 import { Footer } from './components/Footer';
+import { GuestbookSection } from './components/GuestbookSection';
 import { Hero } from './components/Hero';
 import { InspirationsSection } from './components/InspirationsSection';
 import { KhioraChatbot } from './components/KhioraChatbot';
@@ -81,6 +82,8 @@ export default function App() {
             <SkillsSection />
             <SectionDivider variant="sine" accent="amber" />
             <InspirationsSection />
+            <SectionDivider variant="sine" accent="cyan" />
+            <GuestbookSection />
             <SectionDivider variant="circuit" accent="cyan" />
             <ContactSection onOpenDigitalCard={openDigitalCard} />
           </main>
