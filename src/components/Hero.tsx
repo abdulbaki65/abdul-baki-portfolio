@@ -157,6 +157,10 @@ export function Hero({ onOpenDigitalCard }: HeroProps) {
                 <img
                   src={PROFILE_IMAGE_URL}
                   alt={t.portraitAlt}
+                  width={360}
+                  height={360}
+                  decoding="async"
+                  fetchPriority="high"
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
                   className="h-full w-full scale-[1.28] object-cover object-[50%_58%]"
