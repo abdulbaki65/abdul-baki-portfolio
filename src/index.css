@@ -124,22 +124,22 @@
 
 .animate-ac-wave-pulse {
   stroke-dasharray: 140 1180;
-  animation: ac-wave-flow 4.4s linear infinite;
+  animation: ac-wave-flow 11s linear infinite;
 }
 
 .animate-ac-wave-secondary {
   stroke-dasharray: 42 1278;
-  animation: ac-wave-flow 4.4s linear infinite;
-  animation-delay: -2.2s;
+  animation: ac-wave-flow 11s linear infinite;
+  animation-delay: -5.5s;
 }
 
 .animate-circuit-pulse {
   stroke-dasharray: 110 1170;
-  animation: circuit-trace-flow 5.6s linear infinite;
+  animation: circuit-trace-flow 14s linear infinite;
 }
 
 .animate-ac-node {
-  animation: ac-node-breathe 3.2s ease-in-out infinite;
+  animation: ac-node-breathe 8s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

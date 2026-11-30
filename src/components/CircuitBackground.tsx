@@ -183,7 +183,7 @@ function buildPcbNetwork(width: number, height: number): {
     dots.push({
       traceIndex,
       progress: rng(),
-      speed: 0.08 + rng() * 0.09,
+      speed: 0.032 + rng() * 0.036,
       direction: rng() < 0.5 ? 1 : -1,
     });
   }

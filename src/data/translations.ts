@@ -280,7 +280,6 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
     guestbook: {
       kicker: 'Community Voices',
       headingMain: 'Visitor Guestbook',
-      headingAccent: '(অতিথিদের মতামত)',
       subtitle:
         'Visited my portfolio? Leave a short note, review, or word of encouragement below.',
       formTitle: 'Leave a Note or Review',
@@ -509,7 +508,7 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
     },
     guestbook: {
       kicker: 'ভিজিটর গেস্টবুক',
-      headingMain: 'অতিথিদের মতামত',
+      headingMain: 'আপনার মতামত',
       subtitle:
         'আমার পোর্টফোলিওটি কেমন লাগল? নিচে আপনার সংক্ষিপ্ত মতামত, পরামর্শ বা শুভেচ্ছা বার্তা লিখে যান।',
       formTitle: 'আপনার মতামত লিখুন',
