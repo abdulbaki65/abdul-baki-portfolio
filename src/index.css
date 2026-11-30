@@ -94,12 +94,69 @@
   animation: slow-spin 42s linear infinite;
 }
 
+/* Animated 50Hz AC sine wave & PCB trace current flow */
+@keyframes ac-wave-flow {
+  0% {
+    stroke-dashoffset: 1320;
+  }
+  100% {
+    stroke-dashoffset: -1320;
+  }
+}
+
+@keyframes circuit-trace-flow {
+  0% {
+    stroke-dashoffset: 1280;
+  }
+  100% {
+    stroke-dashoffset: -1280;
+  }
+}
+
+@keyframes ac-node-breathe {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.animate-ac-wave-pulse {
+  stroke-dasharray: 140 1180;
+  animation: ac-wave-flow 4.4s linear infinite;
+}
+
+.animate-ac-wave-secondary {
+  stroke-dasharray: 42 1278;
+  animation: ac-wave-flow 4.4s linear infinite;
+  animation-delay: -2.2s;
+}
+
+.animate-circuit-pulse {
+  stroke-dasharray: 110 1170;
+  animation: circuit-trace-flow 5.6s linear infinite;
+}
+
+.animate-ac-node {
+  animation: ac-node-breathe 3.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .animate-slow-spin {
+  .animate-slow-spin,
+  .animate-ac-wave-pulse,
+  .animate-ac-wave-secondary,
+  .animate-circuit-pulse,
+  .animate-ac-node {
     animation: none;
+  }
+  .animate-ac-wave-pulse,
+  .animate-ac-wave-secondary,
+  .animate-circuit-pulse {
+    opacity: 0;
   }
   .glass-card-hover:hover,
   .glass-card-amber:hover {
