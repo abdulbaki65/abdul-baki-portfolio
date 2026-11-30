@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Lock } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { TRANSLATIONS } from '../data/translations';
@@ -6,9 +7,27 @@ interface FooterProps {
   onOpenAdmin: () => void;
 }
 
+const TRIPLE_CLICK_WINDOW_MS = 1500;
+
 export function Footer({ onOpenAdmin }: FooterProps) {
   const { lang, isBn } = useLanguage();
   const t = TRANSLATIONS[lang].footer;
+  const clickTimestampsRef = useRef<number[]>([]);
+
+  const handleLockClick = () => {
+    const now = Date.now();
+    const recent = clickTimestampsRef.current.filter(
+      (ts) => now - ts <= TRIPLE_CLICK_WINDOW_MS
+    );
+    recent.push(now);
+
+    if (recent.length >= 3) {
+      clickTimestampsRef.current = [];
+      onOpenAdmin();
+    } else {
+      clickTimestampsRef.current = recent;
+    }
+  };
 
   return (
     <footer
@@ -25,10 +44,9 @@ export function Footer({ onOpenAdmin }: FooterProps) {
           </p>
           <button
             type="button"
-            onClick={onOpenAdmin}
-            aria-label="Open Admin Analytics Dashboard"
-            title="Admin Analytics"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-800/70 hover:text-[#00E5FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00E5FF]"
+            onClick={handleLockClick}
+            aria-label="Lock"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600/70 transition-colors hover:text-slate-500 focus:outline-none"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
