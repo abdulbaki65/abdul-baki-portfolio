@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
+  Loader2,
   Mic,
   MicOff,
   RotateCcw,
@@ -78,6 +79,10 @@ function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
   return win.SpeechRecognition || win.webkitSpeechRecognition || null;
 }
 
+function isAudioPlaybackSupported(): boolean {
+  return typeof window !== 'undefined' && typeof window.Audio !== 'undefined';
+}
+
 function isSpeechSynthesisSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -103,7 +108,108 @@ function stripMarkdownForSpeech(text: string): string {
 }
 
 /**
- * Pick the closest available browser voice for Bengali ('bn-BD') or English ('en-US').
+ * Write an ASCII string into a DataView at the specified byte offset.
+ */
+function writeAscii(view: DataView, offset: number, str: string) {
+  for (let i = 0; i < str.length; i++) {
+    view.setUint8(offset + i, str.charCodeAt(i));
+  }
+}
+
+/**
+ * Build a playable Audio src from Gemini TTS output.
+ * - If mimeType is audio/wav (or standard browser audio), returns a data URL directly.
+ * - If raw PCM audio/L16, prepends a standard 44-byte 24kHz 16-bit mono WAV header.
+ */
+function buildPlayableAudioSrc(
+  audioBase64: string,
+  mimeType: string
+): { src: string; isObjectUrl: boolean } {
+  const lowerMime = (mimeType || '').toLowerCase();
+
+  if (lowerMime.includes('wav')) {
+    return {
+      src: `data:audio/wav;base64,${audioBase64}`,
+      isObjectUrl: false,
+    };
+  }
+
+  if (
+    lowerMime.includes('mpeg') ||
+    lowerMime.includes('mp3') ||
+    lowerMime.includes('ogg') ||
+    lowerMime.includes('webm') ||
+    lowerMime.includes('mp4')
+  ) {
+    return {
+      src: `data:${mimeType};base64,${audioBase64}`,
+      isObjectUrl: false,
+    };
+  }
+
+  // Raw PCM (audio/L16;codec=pcm;rate=24000) -> wrap with 44-byte 16-bit mono WAV header
+  const rateMatch = /rate=(\d+)/i.exec(mimeType);
+  const sampleRate = rateMatch ? Number.parseInt(rateMatch[1], 10) : 24000;
+  const numChannels = 1;
+  const bitsPerSample = 16;
+  const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+  const blockAlign = numChannels * (bitsPerSample / 8);
+
+  const binaryStr = window.atob(audioBase64);
+  const pcmBytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) {
+    pcmBytes[i] = binaryStr.charCodeAt(i);
+  }
+
+  const headerBuffer = new ArrayBuffer(44);
+  const view = new DataView(headerBuffer);
+  writeAscii(view, 0, 'RIFF');
+  view.setUint32(4, 36 + pcmBytes.length, true);
+  writeAscii(view, 8, 'WAVE');
+  writeAscii(view, 12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM subchunk size
+  view.setUint16(20, 1, true); // AudioFormat = 1 (PCM)
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, bitsPerSample, true);
+  writeAscii(view, 36, 'data');
+  view.setUint32(40, pcmBytes.length, true);
+
+  const wavBlob = new Blob([headerBuffer, pcmBytes], { type: 'audio/wav' });
+  return {
+    src: URL.createObjectURL(wavBlob),
+    isObjectUrl: true,
+  };
+}
+
+const FEMALE_VOICE_HINTS = [
+  'female',
+  'kore',
+  'tanisha',
+  'nabanita',
+  'samantha',
+  'zira',
+  'aria',
+  'jenny',
+  'victoria',
+  'karen',
+  'moira',
+  'tessa',
+  'veena',
+  'google us english',
+  'google বাংলা',
+];
+
+function isPreferredFemaleVoice(voice: SpeechSynthesisVoice): boolean {
+  const lower = voice.name.toLowerCase();
+  return FEMALE_VOICE_HINTS.some((hint) => lower.includes(hint));
+}
+
+/**
+ * Pick the closest available browser voice for Bengali ('bn-BD') or English ('en-US'),
+ * preferring female voices when available (used only as fallback if /api/tts is unavailable).
  */
 function selectBestVoice(
   voices: SpeechSynthesisVoice[],
@@ -113,19 +219,26 @@ function selectBestVoice(
   const normalizedTarget = targetLang.toLowerCase();
   const baseLang = normalizedTarget.split('-')[0];
 
-  const exactMatch = voices.find(
+  const exactMatches = voices.filter(
     (v) => v.lang.replace('_', '-').toLowerCase() === normalizedTarget
   );
-  if (exactMatch) return exactMatch;
+  if (exactMatches.length > 0) {
+    return exactMatches.find(isPreferredFemaleVoice) ?? exactMatches[0];
+  }
 
-  const langPrefixMatch = voices.find((v) =>
+  const prefixMatches = voices.filter((v) =>
     v.lang.replace('_', '-').toLowerCase().startsWith(`${baseLang}-`)
   );
-  if (langPrefixMatch) return langPrefixMatch;
+  if (prefixMatches.length > 0) {
+    return prefixMatches.find(isPreferredFemaleVoice) ?? prefixMatches[0];
+  }
 
-  return (
-    voices.find((v) => v.lang.toLowerCase() === baseLang) ?? null
-  );
+  const baseMatches = voices.filter((v) => v.lang.toLowerCase() === baseLang);
+  if (baseMatches.length > 0) {
+    return baseMatches.find(isPreferredFemaleVoice) ?? baseMatches[0];
+  }
+
+  return null;
 }
 
 /**
@@ -193,10 +306,20 @@ export function KhioraChatbot() {
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   const isSpeechSupported = getSpeechRecognitionCtor() !== null;
-  const isTtsSupported = isSpeechSynthesisSupported();
+  const isBrowserTtsSupported = isSpeechSynthesisSupported();
+  const canUseListenButton = isAudioPlaybackSupported() || isBrowserTtsSupported;
+
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(
     null
   );
+  const [loadingTtsMessageId, setLoadingTtsMessageId] = useState<string | null>(
+    null
+  );
+  // Cache generated audio per message ID so re-playing the same message is instant
+  const [audioCache, setAudioCache] = useState<Record<string, string>>({});
+  const objectUrlsRef = useRef<Set<string>>(new Set());
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const ttsAbortRef = useRef<AbortController | null>(null);
   const ttsSessionRef = useRef<number>(0);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
@@ -205,9 +328,43 @@ export function KhioraChatbot() {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  const revokeAllObjectUrls = () => {
+    for (const url of objectUrlsRef.current) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // Ignore revoke errors
+      }
+    }
+    objectUrlsRef.current.clear();
+  };
+
   const stopSpeaking = () => {
     ttsSessionRef.current += 1;
+    setLoadingTtsMessageId(null);
     setSpeakingMessageId(null);
+
+    if (ttsAbortRef.current) {
+      try {
+        ttsAbortRef.current.abort();
+      } catch {
+        // Ignore abort errors
+      }
+      ttsAbortRef.current = null;
+    }
+
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+        audioRef.current.onended = null;
+        audioRef.current.onerror = null;
+      } catch {
+        // Ignore audio stop errors
+      }
+      audioRef.current = null;
+    }
+
     if (isSpeechSynthesisSupported()) {
       try {
         window.speechSynthesis.cancel();
@@ -217,9 +374,9 @@ export function KhioraChatbot() {
     }
   };
 
-  // Preload available speech synthesis voices (browsers load them asynchronously)
+  // Preload fallback browser speechSynthesis voices
   useEffect(() => {
-    if (!isTtsSupported) return;
+    if (!isBrowserTtsSupported) return;
     const synth = window.speechSynthesis;
     const loadVoices = () => {
       try {
@@ -233,15 +390,29 @@ export function KhioraChatbot() {
     return () => {
       synth.removeEventListener?.('voiceschanged', loadVoices);
     };
-  }, [isTtsSupported]);
+  }, [isBrowserTtsSupported]);
 
-  // Sync the welcome bubble text whenever the user switches EN <-> বাং
+  // Sync the welcome bubble text whenever the user switches EN <-> বাং and clear cached welcome audio
   useEffect(() => {
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === 'welcome' ? { ...msg, text: t.welcome } : msg
       )
     );
+    setAudioCache((prev) => {
+      if (!prev.welcome) return prev;
+      const next = { ...prev };
+      if (objectUrlsRef.current.has(next.welcome)) {
+        try {
+          URL.revokeObjectURL(next.welcome);
+        } catch {
+          // Ignore
+        }
+        objectUrlsRef.current.delete(next.welcome);
+      }
+      delete next.welcome;
+      return next;
+    });
   }, [t.welcome]);
 
   useEffect(() => {
@@ -279,6 +450,21 @@ export function KhioraChatbot() {
 
   useEffect(() => {
     return () => {
+      if (ttsAbortRef.current) {
+        try {
+          ttsAbortRef.current.abort();
+        } catch {
+          // Ignore
+        }
+      }
+      if (audioRef.current) {
+        try {
+          audioRef.current.pause();
+        } catch {
+          // Ignore
+        }
+      }
+      revokeAllObjectUrls();
       if (isSpeechSynthesisSupported()) {
         try {
           window.speechSynthesis.cancel();
@@ -550,29 +736,36 @@ export function KhioraChatbot() {
     if (isLoading) return;
     if (isListening) stopListening();
     stopSpeaking();
+    revokeAllObjectUrls();
+    setAudioCache({});
     setVoiceNotice(null);
     setMessages([{ id: 'welcome', role: 'model', text: t.welcome }]);
     setInput('');
   };
 
-  const handleToggleSpeak = (msg: ChatMessage) => {
-    if (!isTtsSupported) return;
-
-    if (speakingMessageId === msg.id) {
-      stopSpeaking();
+  const speakWithBrowserFallback = (
+    msgId: string,
+    rawText: string,
+    sessionId: number
+  ) => {
+    if (!isBrowserTtsSupported) {
+      if (ttsSessionRef.current === sessionId) {
+        setLoadingTtsMessageId(null);
+        setSpeakingMessageId(null);
+      }
       return;
     }
 
-    const cleanText = stripMarkdownForSpeech(msg.text);
-    if (!cleanText) return;
-
-    if (isListening) {
-      stopListening();
+    const cleanText = stripMarkdownForSpeech(rawText);
+    if (!cleanText) {
+      if (ttsSessionRef.current === sessionId) {
+        setLoadingTtsMessageId(null);
+        setSpeakingMessageId(null);
+      }
+      return;
     }
 
     const synth = window.speechSynthesis;
-    const sessionId = ++ttsSessionRef.current;
-
     try {
       synth.cancel();
 
@@ -601,12 +794,131 @@ export function KhioraChatbot() {
         }
       };
 
-      setSpeakingMessageId(msg.id);
-      synth.speak(utterance);
+      if (ttsSessionRef.current === sessionId) {
+        setLoadingTtsMessageId(null);
+        setSpeakingMessageId(msgId);
+        synth.speak(utterance);
+      }
     } catch {
       if (ttsSessionRef.current === sessionId) {
+        setLoadingTtsMessageId(null);
         setSpeakingMessageId(null);
       }
+    }
+  };
+
+  const playAudioSrc = (msgId: string, src: string, sessionId: number) => {
+    const audio = new window.Audio(src);
+    audioRef.current = audio;
+
+    audio.onended = () => {
+      if (ttsSessionRef.current === sessionId) {
+        audioRef.current = null;
+        setSpeakingMessageId(null);
+      }
+    };
+
+    audio.onerror = () => {
+      if (ttsSessionRef.current === sessionId) {
+        audioRef.current = null;
+        setSpeakingMessageId(null);
+      }
+    };
+
+    setLoadingTtsMessageId(null);
+    setSpeakingMessageId(msgId);
+    audio.play().catch(() => {
+      if (ttsSessionRef.current === sessionId) {
+        audioRef.current = null;
+        setSpeakingMessageId(null);
+      }
+    });
+  };
+
+  const handleToggleSpeak = async (msg: ChatMessage) => {
+    if (!canUseListenButton) return;
+
+    // Clicking Stop (or clicking while loading this same message) cancels immediately
+    if (speakingMessageId === msg.id || loadingTtsMessageId === msg.id) {
+      stopSpeaking();
+      return;
+    }
+
+    if (isListening) {
+      stopListening();
+    }
+
+    // Stop any previous Audio or speechSynthesis playback immediately
+    stopSpeaking();
+    const sessionId = ttsSessionRef.current;
+
+    // Instant replay if already cached for this message
+    const cachedSrc = audioCache[msg.id];
+    if (cachedSrc && isAudioPlaybackSupported()) {
+      playAudioSrc(msg.id, cachedSrc, sessionId);
+      return;
+    }
+
+    if (!isAudioPlaybackSupported()) {
+      speakWithBrowserFallback(msg.id, msg.text, sessionId);
+      return;
+    }
+
+    setLoadingTtsMessageId(msg.id);
+    const controller = new AbortController();
+    ttsAbortRef.current = controller;
+
+    try {
+      const response = await fetch('/api/tts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ text: msg.text }),
+        signal: controller.signal,
+      });
+
+      if (ttsSessionRef.current !== sessionId) return;
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.includes('application/json')) {
+        speakWithBrowserFallback(msg.id, msg.text, sessionId);
+        return;
+      }
+
+      const data = await response.json().catch(() => null);
+      if (ttsSessionRef.current !== sessionId) return;
+
+      const audioBase64 =
+        typeof data?.audioBase64 === 'string' ? data.audioBase64 : '';
+      const mimeType =
+        typeof data?.mimeType === 'string'
+          ? data.mimeType
+          : 'audio/L16;codec=pcm;rate=24000';
+
+      if (!audioBase64) {
+        speakWithBrowserFallback(msg.id, msg.text, sessionId);
+        return;
+      }
+
+      const { src, isObjectUrl } = buildPlayableAudioSrc(audioBase64, mimeType);
+      if (isObjectUrl) {
+        objectUrlsRef.current.add(src);
+      }
+
+      setAudioCache((prev) => ({ ...prev, [msg.id]: src }));
+      ttsAbortRef.current = null;
+      playAudioSrc(msg.id, src, sessionId);
+    } catch (err) {
+      if (
+        (err instanceof Error && err.name === 'AbortError') ||
+        ttsSessionRef.current !== sessionId
+      ) {
+        return;
+      }
+      // Fallback to browser speechSynthesis only if /api/tts is unreachable
+      speakWithBrowserFallback(msg.id, msg.text, sessionId);
     }
   };
 
@@ -690,7 +1002,8 @@ export function KhioraChatbot() {
             <div className="font-bn flex-1 space-y-3.5 overflow-y-auto px-4 py-4">
               {messages.map((msg) => {
                 const isUser = msg.role === 'user';
-                const canSpeak = isTtsSupported && !isUser && !msg.isNotice;
+                const canSpeak = canUseListenButton && !isUser && !msg.isNotice;
+                const isLoadingThis = loadingTtsMessageId === msg.id;
                 const isSpeakingThis = speakingMessageId === msg.id;
 
                 return (
@@ -720,20 +1033,25 @@ export function KhioraChatbot() {
                           {canSpeak && (
                             <button
                               type="button"
-                              onClick={() => handleToggleSpeak(msg)}
-                              aria-pressed={isSpeakingThis}
+                              onClick={() => void handleToggleSpeak(msg)}
+                              aria-pressed={isSpeakingThis || isLoadingThis}
                               aria-label={
-                                isSpeakingThis
+                                isSpeakingThis || isLoadingThis
                                   ? t.ttsStopAria
                                   : t.ttsListenAria
                               }
                               className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium tracking-normal transition-all duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#00E5FF] ${
-                                isSpeakingThis
+                                isSpeakingThis || isLoadingThis
                                   ? 'border-[#00E5FF]/70 bg-[#00E5FF]/18 text-[#00E5FF] shadow-[0_0_14px_-3px_rgba(0,229,255,0.75)]'
                                   : 'border-slate-700/80 bg-[#070B14]/70 text-slate-300 hover:border-[#00E5FF]/50 hover:text-[#00E5FF]'
                               }`}
                             >
-                              {isSpeakingThis ? (
+                              {isLoadingThis ? (
+                                <Loader2
+                                  className="h-3 w-3 animate-spin"
+                                  aria-hidden="true"
+                                />
+                              ) : isSpeakingThis ? (
                                 <Square
                                   className="h-2.5 w-2.5 fill-current"
                                   aria-hidden="true"
@@ -745,7 +1063,9 @@ export function KhioraChatbot() {
                                 />
                               )}
                               <span>
-                                {isSpeakingThis ? t.ttsStop : t.ttsListen}
+                                {isSpeakingThis || isLoadingThis
+                                  ? t.ttsStop
+                                  : t.ttsListen}
                               </span>
                             </button>
                           )}
