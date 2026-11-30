@@ -7,6 +7,7 @@ import {
   Send,
   Sparkles,
   Square,
+  Volume2,
   X,
   Zap,
 } from 'lucide-react';
@@ -77,6 +78,56 @@ function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
   return win.SpeechRecognition || win.webkitSpeechRecognition || null;
 }
 
+function isSpeechSynthesisSupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof window.speechSynthesis?.speak === 'function' &&
+    typeof window.SpeechSynthesisUtterance !== 'undefined'
+  );
+}
+
+/**
+ * Strip Markdown symbols (**, *, #, `) so Text-to-Speech reads naturally.
+ */
+function stripMarkdownForSpeech(text: string): string {
+  return text
+    .replace(/`+/g, '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*+/g, '')
+    .replace(/#+/g, '')
+    .replace(/^\s*[-•]\s+/gm, '')
+    .replace(/\n+/g, '. ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/**
+ * Pick the closest available browser voice for Bengali ('bn-BD') or English ('en-US').
+ */
+function selectBestVoice(
+  voices: SpeechSynthesisVoice[],
+  targetLang: 'bn-BD' | 'en-US'
+): SpeechSynthesisVoice | null {
+  if (!voices.length) return null;
+  const normalizedTarget = targetLang.toLowerCase();
+  const baseLang = normalizedTarget.split('-')[0];
+
+  const exactMatch = voices.find(
+    (v) => v.lang.replace('_', '-').toLowerCase() === normalizedTarget
+  );
+  if (exactMatch) return exactMatch;
+
+  const langPrefixMatch = voices.find((v) =>
+    v.lang.replace('_', '-').toLowerCase().startsWith(`${baseLang}-`)
+  );
+  if (langPrefixMatch) return langPrefixMatch;
+
+  return (
+    voices.find((v) => v.lang.toLowerCase() === baseLang) ?? null
+  );
+}
+
 /**
  * Safely render basic **bold** emphasis and clean line breaks without raw HTML.
  */
@@ -142,10 +193,47 @@ export function KhioraChatbot() {
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   const isSpeechSupported = getSpeechRecognitionCtor() !== null;
+  const isTtsSupported = isSpeechSynthesisSupported();
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(
+    null
+  );
+  const ttsSessionRef = useRef<number>(0);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const baseInputBeforeSpeechRef = useRef<string>('');
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const stopSpeaking = () => {
+    ttsSessionRef.current += 1;
+    setSpeakingMessageId(null);
+    if (isSpeechSynthesisSupported()) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore browser cancel errors
+      }
+    }
+  };
+
+  // Preload available speech synthesis voices (browsers load them asynchronously)
+  useEffect(() => {
+    if (!isTtsSupported) return;
+    const synth = window.speechSynthesis;
+    const loadVoices = () => {
+      try {
+        voicesRef.current = synth.getVoices();
+      } catch {
+        voicesRef.current = [];
+      }
+    };
+    loadVoices();
+    synth.addEventListener?.('voiceschanged', loadVoices);
+    return () => {
+      synth.removeEventListener?.('voiceschanged', loadVoices);
+    };
+  }, [isTtsSupported]);
 
   // Sync the welcome bubble text whenever the user switches EN <-> বাং
   useEffect(() => {
@@ -174,20 +262,30 @@ export function KhioraChatbot() {
   };
 
   useEffect(() => {
-    if (!isOpen && recognitionRef.current) {
-      try {
-        recognitionRef.current.abort();
-      } catch {
-        // Ignore abort errors
+    if (!isOpen) {
+      stopSpeaking();
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {
+          // Ignore abort errors
+        }
+        recognitionRef.current = null;
+        setIsListening(false);
+        setInterimTranscript('');
       }
-      recognitionRef.current = null;
-      setIsListening(false);
-      setInterimTranscript('');
     }
   }, [isOpen]);
 
   useEffect(() => {
     return () => {
+      if (isSpeechSynthesisSupported()) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
@@ -227,6 +325,9 @@ export function KhioraChatbot() {
     }
 
     if (isLoading) return;
+
+    // Stop any TTS playback before opening microphone
+    stopSpeaking();
 
     // Abort any lingering session before starting a fresh one
     if (recognitionRef.current) {
@@ -448,9 +549,65 @@ export function KhioraChatbot() {
   const handleReset = () => {
     if (isLoading) return;
     if (isListening) stopListening();
+    stopSpeaking();
     setVoiceNotice(null);
     setMessages([{ id: 'welcome', role: 'model', text: t.welcome }]);
     setInput('');
+  };
+
+  const handleToggleSpeak = (msg: ChatMessage) => {
+    if (!isTtsSupported) return;
+
+    if (speakingMessageId === msg.id) {
+      stopSpeaking();
+      return;
+    }
+
+    const cleanText = stripMarkdownForSpeech(msg.text);
+    if (!cleanText) return;
+
+    if (isListening) {
+      stopListening();
+    }
+
+    const synth = window.speechSynthesis;
+    const sessionId = ++ttsSessionRef.current;
+
+    try {
+      synth.cancel();
+
+      const hasBengali = /[\u0980-\u09FF]/.test(cleanText);
+      const targetLang: 'bn-BD' | 'en-US' = hasBengali ? 'bn-BD' : 'en-US';
+      const utterance = new window.SpeechSynthesisUtterance(cleanText);
+      utterance.lang = targetLang;
+      utterance.rate = 1;
+
+      const availableVoices =
+        voicesRef.current.length > 0 ? voicesRef.current : synth.getVoices();
+      const matchedVoice = selectBestVoice(availableVoices, targetLang);
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
+      }
+
+      utterance.onend = () => {
+        if (ttsSessionRef.current === sessionId) {
+          setSpeakingMessageId(null);
+        }
+      };
+
+      utterance.onerror = () => {
+        if (ttsSessionRef.current === sessionId) {
+          setSpeakingMessageId(null);
+        }
+      };
+
+      setSpeakingMessageId(msg.id);
+      synth.speak(utterance);
+    } catch {
+      if (ttsSessionRef.current === sessionId) {
+        setSpeakingMessageId(null);
+      }
+    }
   };
 
   const showQuickQuestions = messages.length <= 2 && !isLoading;
@@ -533,6 +690,9 @@ export function KhioraChatbot() {
             <div className="font-bn flex-1 space-y-3.5 overflow-y-auto px-4 py-4">
               {messages.map((msg) => {
                 const isUser = msg.role === 'user';
+                const canSpeak = isTtsSupported && !isUser && !msg.isNotice;
+                const isSpeakingThis = speakingMessageId === msg.id;
+
                 return (
                   <div
                     key={msg.id}
@@ -548,12 +708,47 @@ export function KhioraChatbot() {
                       }`}
                     >
                       {!isUser && (
-                        <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[#00E5FF]">
-                          <Sparkles
-                            className="h-3 w-3 text-[#FFB300]"
-                            aria-hidden="true"
-                          />
-                          <span className="font-display">KHIORA</span>
+                        <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide text-[#00E5FF]">
+                          <div className="flex items-center gap-1.5">
+                            <Sparkles
+                              className="h-3 w-3 text-[#FFB300]"
+                              aria-hidden="true"
+                            />
+                            <span className="font-display">KHIORA</span>
+                          </div>
+
+                          {canSpeak && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSpeak(msg)}
+                              aria-pressed={isSpeakingThis}
+                              aria-label={
+                                isSpeakingThis
+                                  ? t.ttsStopAria
+                                  : t.ttsListenAria
+                              }
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium tracking-normal transition-all duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#00E5FF] ${
+                                isSpeakingThis
+                                  ? 'border-[#00E5FF]/70 bg-[#00E5FF]/18 text-[#00E5FF] shadow-[0_0_14px_-3px_rgba(0,229,255,0.75)]'
+                                  : 'border-slate-700/80 bg-[#070B14]/70 text-slate-300 hover:border-[#00E5FF]/50 hover:text-[#00E5FF]'
+                              }`}
+                            >
+                              {isSpeakingThis ? (
+                                <Square
+                                  className="h-2.5 w-2.5 fill-current"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Volume2
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span>
+                                {isSpeakingThis ? t.ttsStop : t.ttsListen}
+                              </span>
+                            </button>
+                          )}
                         </div>
                       )}
                       <div className="space-y-0.5">

@@ -157,6 +157,10 @@ export interface SiteTranslations {
     micNoSpeech: string;
     micErrorGeneric: string;
     micStopLabel: string;
+    ttsListen: string;
+    ttsStop: string;
+    ttsListenAria: string;
+    ttsStopAria: string;
   };
 }
 
@@ -386,6 +390,10 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
       micNoSpeech: 'No speech detected. Tap the microphone and try speaking again.',
       micErrorGeneric: 'Could not capture voice right now. Please try again or type your message.',
       micStopLabel: 'Stop',
+      ttsListen: 'Listen',
+      ttsStop: 'Stop',
+      ttsListenAria: 'Listen to KHIORA reply',
+      ttsStopAria: 'Stop speaking reply',
     },
   },
   bn: {
@@ -611,6 +619,10 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
       micNoSpeech: 'কোনো কথা শোনা যায়নি। মাইক্রোফোনে ট্যাপ করে আবার বলুন।',
       micErrorGeneric: 'এই মুহূর্তে ভয়েস শোনা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন বা টাইপ করুন।',
       micStopLabel: 'থামান',
+      ttsListen: 'শুনুন',
+      ttsStop: 'থামান',
+      ttsListenAria: 'KHIORA-এর উত্তর শুনুন',
+      ttsStopAria: 'পড়া বন্ধ করুন',
     },
   },
 };
