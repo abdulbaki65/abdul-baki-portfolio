@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Abdul Baki AB Monogram">
+  <defs>
+    <radialGradient id="abGlow" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#070B14" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Dark navy rounded-square base with crisp Electric Cyan border -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#070B14" stroke="#00E5FF" stroke-width="2.5" />
+  <rect x="3.25" y="3.25" width="57.5" height="57.5" rx="12.75" fill="url(#abGlow)" />
+
+  <!-- Subtle PCB circuit trace details -->
+  <path d="M 14 12.5 H 25" stroke="#00E5FF" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round" />
+  <circle cx="12" cy="12.5" r="1.8" fill="#00E5FF" fill-opacity="0.6" />
+  <path d="M 14 54.5 H 44" stroke="#00E5FF" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round" />
+  <circle cx="14" cy="54.5" r="1.6" fill="#00E5FF" fill-opacity="0.55" />
+  <circle cx="47.5" cy="54.5" r="2" fill="none" stroke="#00E5FF" stroke-opacity="0.65" stroke-width="1.4" />
+
+  <!-- Geometric "A" (crisp white) -->
+  <path
+    d="M 11 46.5 L 19.5 20.5 L 28 46.5"
+    fill="none"
+    stroke="#F8FAFC"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M 14.3 39 H 24.7"
+    fill="none"
+    stroke="#F8FAFC"
+    stroke-width="3.8"
+    stroke-linecap="round"
+  />
+
+  <!-- Geometric "B" (Electric Cyan) -->
+  <path
+    d="M 35.5 46.5 V 20.5 H 44.2 C 48.8 20.5 51.4 22.8 51.4 26.5 C 51.4 30.2 48.8 32.8 44.2 32.8 H 35.5 M 44.2 32.8 H 45.6 C 50.5 32.8 53.2 35.4 53.2 39.6 C 53.2 43.8 50.5 46.5 45.6 46.5 H 35.5"
+    fill="none"
+    stroke="#00E5FF"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Amber Gold lightning bolt accent -->
+  <path
+    d="M 52.8 6.5 L 46.8 13.6 H 51.2 L 49.0 18.5 L 56.2 11.2 H 51.6 Z"
+    fill="#FFB300"
+  />
+</svg>
