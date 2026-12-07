@@ -1,27 +1,23 @@
 const GEMINI_API_BASE =
   'https://generativelanguage.googleapis.com/v1beta/models';
 
-const FETCH_TIMEOUT_MS = 4500;
+const FETCH_TIMEOUT_MS = 12000;
 
 const BASE_GENERATION_CONFIG = {
   maxOutputTokens: 450,
-  temperature: 0.6,
 };
 
-const MODEL_STRATEGIES = [
-  {
-    model: 'gemini-3.5-flash-lite',
-    generationConfig: BASE_GENERATION_CONFIG,
+const FAST_GENERATION_CONFIG = {
+  ...BASE_GENERATION_CONFIG,
+  thinkingConfig: {
+    thinkingLevel: 'minimal',
   },
-  {
-    model: 'gemini-3.6-flash',
-    generationConfig: {
-      ...BASE_GENERATION_CONFIG,
-      thinkingConfig: {
-        thinkingBudget: 0,
-      },
-    },
-  },
+};
+
+const FALLBACK_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
 ];
 
 const SYSTEM_INSTRUCTION = `You are KHIORA, the fast, friendly AI assistant on Abdul Baki's Electrical Engineering portfolio website.
@@ -101,7 +97,7 @@ function extractReplyText(geminiData) {
 }
 
 /**
- * Call a specific Gemini model once with a 4.5-second AbortController timeout.
+ * Call a specific Gemini model once with a 12-second AbortController timeout.
  * @param {string} model
  * @param {string} encodedKey
  * @param {Array<{ role: "user" | "model", parts: Array<{ text: string }> }>} contents
@@ -297,23 +293,22 @@ export async function onRequestPost(context) {
     let lastStatus = 502;
     let lastError = 'Unable to generate a response right now. Please try again.';
 
-    for (let i = 0; i < MODEL_STRATEGIES.length; i++) {
-      const { model, generationConfig } = MODEL_STRATEGIES[i];
-      const hasNextModel = i < MODEL_STRATEGIES.length - 1;
+    for (let i = 0; i < FALLBACK_MODELS.length; i++) {
+      const model = FALLBACK_MODELS[i];
+      const hasNextModel = i < FALLBACK_MODELS.length - 1;
 
       let attempt = await callGeminiModel(
         model,
         encodedKey,
         contents,
-        generationConfig
+        FAST_GENERATION_CONFIG
       );
 
-      // If fallback model rejects thinkingConfig (HTTP 400), retry once without thinkingConfig
+      // If any model rejects thinkingConfig (HTTP 400), retry once without thinkingConfig
       if (
         attempt.response &&
         !attempt.response.ok &&
-        attempt.response.status === 400 &&
-        'thinkingConfig' in generationConfig
+        attempt.response.status === 400
       ) {
         const errLower = String(
           attempt.data?.error?.message || attempt.rawText || ''
