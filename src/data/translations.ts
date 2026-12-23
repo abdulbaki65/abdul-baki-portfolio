@@ -66,35 +66,6 @@ export interface SiteTranslations {
     headingAccent?: string;
     subtitle: string;
   };
-  guestbook: {
-    kicker: string;
-    headingMain: string;
-    headingAccent?: string;
-    subtitle: string;
-    formTitle: string;
-    formSubtitle: string;
-    labelName: string;
-    placeholderName: string;
-    labelRole: string;
-    placeholderRole: string;
-    labelMessage: string;
-    placeholderMessage: string;
-    submitButton: string;
-    submittingButton: string;
-    successMessage: string;
-    previewNote: string;
-    errorFallback: string;
-    validation: {
-      nameRequired: string;
-      nameTooLong: string;
-      roleTooLong: string;
-      messageRequired: string;
-      messageTooLong: string;
-    };
-    reviewsHeading: string;
-    emptyState: string;
-    defaultRole: string;
-  };
   contact: {
     kicker: string;
     heading: string;
@@ -103,32 +74,6 @@ export interface SiteTranslations {
     connectSubtitle: string;
     callNow: string;
     dial: string;
-    formTitle: string;
-    formSubtitle: string;
-    labelName: string;
-    placeholderName: string;
-    labelEmail: string;
-    placeholderEmail: string;
-    labelMessage: string;
-    placeholderMessage: string;
-    sendButton: string;
-    sendingButton: string;
-    validation: {
-      nameRequired: string;
-      nameShort: string;
-      emailRequired: string;
-      emailInvalid: string;
-      messageRequired: string;
-      messageShort: string;
-    };
-    errorFallback: string;
-    errorNetwork: string;
-    successPrefix: string;
-    successSuffix: string;
-    toastTitle: string;
-    toastBodyPrefix: string;
-    toastBodySuffix: string;
-    dismiss: string;
   };
   footer: {
     copyright: string;
@@ -277,82 +222,16 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
       headingAccent: '(অনুপ্রেরণা ও ইতিহাস)',
       subtitle: 'ইতিহাস, আদর্শ ও শিক্ষণীয় ঘটনাবলি',
     },
-    guestbook: {
-      kicker: 'Community Voices',
-      headingMain: 'Visitor Guestbook',
-      subtitle:
-        'Visited my portfolio? Leave a short note, review, or word of encouragement below.',
-      formTitle: 'Leave a Note or Review',
-      formSubtitle:
-        'Submissions are reviewed before publishing to keep the guestbook welcoming.',
-      labelName: 'Name',
-      placeholderName: 'e.g. Rafiqul Islam',
-      labelRole: 'Role / Identity',
-      placeholderRole: 'e.g. Student, Client, Friend',
-      labelMessage: 'Message',
-      placeholderMessage:
-        'Share your feedback, appreciation, or thoughts (max 300 characters)...',
-      submitButton: 'Submit Review',
-      submittingButton: 'Submitting...',
-      successMessage:
-        'Thank you! Your review will appear once approved by the admin.',
-      previewNote:
-        'Guestbook submissions connect live to Cloudflare D1 once deployed on Cloudflare Pages.',
-      errorFallback:
-        'Unable to submit your review right now. Please try again.',
-      validation: {
-        nameRequired: 'Please enter your name.',
-        nameTooLong: 'Name must be 60 characters or fewer.',
-        roleTooLong: 'Role must be 60 characters or fewer.',
-        messageRequired: 'Please write a short message.',
-        messageTooLong: 'Message must be 300 characters or fewer.',
-      },
-      reviewsHeading: 'Approved Reviews',
-      emptyState:
-        'No approved reviews yet. Be the first visitor to leave a note!',
-      defaultRole: 'Visitor',
-    },
     contact: {
       kicker: 'Get In Touch',
       heading: 'Contact Abdul Baki',
       subtitle:
-        'Have a question about electrical installation, house wiring, or a project collaboration? Reach out directly or send a message below.',
+        'Have a question about electrical installation, house wiring, or a project collaboration? Reach out directly via phone or social messaging.',
       connectTitle: 'Connect Directly',
       connectSubtitle:
         'Tap to call directly or connect via social messaging platforms.',
       callNow: 'Call Now',
       dial: 'Dial',
-      formTitle: 'Send a Message',
-      formSubtitle:
-        'Fill out the form and I will get back to you as soon as possible.',
-      labelName: 'Your Name',
-      placeholderName: 'e.g. Tariqul Islam',
-      labelEmail: 'Email Address',
-      placeholderEmail: 'you@example.com',
-      labelMessage: 'Message',
-      placeholderMessage:
-        'Write your message, project details, or inquiry here...',
-      sendButton: 'Send Message',
-      sendingButton: 'Sending...',
-      validation: {
-        nameRequired: 'Please enter your name.',
-        nameShort: 'Name must be at least 2 characters.',
-        emailRequired: 'Please enter your email address.',
-        emailInvalid: 'Please enter a valid email address.',
-        messageRequired: 'Please write a short message.',
-        messageShort: 'Message should be at least 10 characters.',
-      },
-      errorFallback:
-        'Unable to send your message right now. Please try again.',
-      errorNetwork:
-        'Network error while sending message. Please try again or call directly.',
-      successPrefix: 'Thank you,',
-      successSuffix:
-        "! Your message has been sent to Abdul Baki's email. For an urgent response, feel free to call",
-      toastTitle: 'Message Sent Successfully',
-      toastBodyPrefix: 'Thanks',
-      toastBodySuffix: ', Abdul Baki will respond to your inquiry shortly.',
-      dismiss: 'Dismiss notification',
     },
     footer: {
       copyright: '© 2026 Abdul Baki',
@@ -506,82 +385,16 @@ export const TRANSLATIONS: Record<Language, SiteTranslations> = {
       headingMain: 'অনুপ্রেরণা ও ইতিহাস',
       subtitle: 'ইতিহাস, আদর্শ ও শিক্ষণীয় ঘটনাবলি',
     },
-    guestbook: {
-      kicker: 'ভিজিটর গেস্টবুক',
-      headingMain: 'আপনার মতামত',
-      subtitle:
-        'আমার পোর্টফোলিওটি কেমন লাগল? নিচে আপনার সংক্ষিপ্ত মতামত, পরামর্শ বা শুভেচ্ছা বার্তা লিখে যান।',
-      formTitle: 'আপনার মতামত লিখুন',
-      formSubtitle:
-        'গেস্টবুকটি সুন্দর ও নিরাপদ রাখতে প্রতিটি মতামত অ্যাডমিন অনুমোদনের পর প্রকাশ করা হয়।',
-      labelName: 'আপনার নাম',
-      placeholderName: 'যেমন: রফিকুল ইসলাম',
-      labelRole: 'পরিচয় / পেশা',
-      placeholderRole: 'যেমন: শিক্ষার্থী, ক্লায়েন্ট, বন্ধু',
-      labelMessage: 'আপনার মতামত',
-      placeholderMessage:
-        'আপনার অভিজ্ঞতা, প্রশংসা বা পরামর্শ লিখুন (সর্বোচ্চ ৩০০ অক্ষর)...',
-      submitButton: 'মতামত জমা দিন',
-      submittingButton: 'জমা দেওয়া হচ্ছে...',
-      successMessage:
-        'ধন্যবাদ! অ্যাডমিন অনুমোদন করার পর আপনার মতামতটি এখানে প্রদর্শিত হবে।',
-      previewNote:
-        'Cloudflare Pages-এ লাইভ হলে গেস্টবুক স্বয়ংক্রিয়ভাবে Cloudflare D1 ডাটাবেজের সাথে যুক্ত হয়ে কাজ করবে।',
-      errorFallback:
-        'এই মুহূর্তে আপনার মতামত জমা দেওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
-      validation: {
-        nameRequired: 'অনুগ্রহ করে আপনার নাম লিখুন।',
-        nameTooLong: 'নাম সর্বোচ্চ ৬০ অক্ষরের মধ্যে হতে হবে।',
-        roleTooLong: 'পরিচয় সর্বোচ্চ ৬০ অক্ষরের মধ্যে হতে হবে।',
-        messageRequired: 'অনুগ্রহ করে একটি সংক্ষিপ্ত মতামত লিখুন।',
-        messageTooLong: 'মতামত সর্বোচ্চ ৩০০ অক্ষরের মধ্যে হতে হবে।',
-      },
-      reviewsHeading: 'অনুমোদিত মতামতসমূহ',
-      emptyState:
-        'এখনো কোনো অনুমোদিত মতামত নেই। প্রথম অতিথি হিসেবে আপনার মতামত লিখে যান!',
-      defaultRole: 'অতিথি',
-    },
     contact: {
       kicker: 'যোগাযোগ করুন',
       heading: 'আব্দুল বাকির সাথে যোগাযোগ',
       subtitle:
-        'ইলেকট্রিক্যাল ইনস্টলেশন, হাউজ ওয়্যারিং বা যেকোনো প্রজেক্ট নিয়ে কথা বলতে চান? সরাসরি যোগাযোগ করুন অথবা নিচের ফর্মে বার্তা পাঠান।',
+        'ইলেকট্রিক্যাল ইনস্টলেশন, হাউজ ওয়্যারিং বা যেকোনো প্রজেক্ট নিয়ে কথা বলতে চান? সরাসরি ফোন কল বা সোশ্যাল মেসেজিংয়ের মাধ্যমে যোগাযোগ করুন।',
       connectTitle: 'সরাসরি যোগাযোগ করুন',
       connectSubtitle:
         'সরাসরি ফোন কল করতে বা সোশ্যাল মেসেজিংয়ে যুক্ত হতে নিচে ক্লিক করুন।',
       callNow: 'কল করুন',
       dial: 'ডায়াল',
-      formTitle: 'বার্তা পাঠান',
-      formSubtitle:
-        'নিচের ফর্মটি পূরণ করে বার্তা পাঠান—আমি যত দ্রুত সম্ভব উত্তর দেব।',
-      labelName: 'আপনার নাম',
-      placeholderName: 'যেমন: তারিকুল ইসলাম',
-      labelEmail: 'ইমেইল ঠিকানা',
-      placeholderEmail: 'you@example.com',
-      labelMessage: 'আপনার বার্তা',
-      placeholderMessage:
-        'আপনার বার্তা, প্রজেক্টের বিবরণ বা যেকোনো প্রশ্ন এখানে লিখুন...',
-      sendButton: 'বার্তা পাঠান',
-      sendingButton: 'পাঠানো হচ্ছে...',
-      validation: {
-        nameRequired: 'অনুগ্রহ করে আপনার নাম লিখুন।',
-        nameShort: 'নাম কমপক্ষে ২ অক্ষরের হতে হবে।',
-        emailRequired: 'অনুগ্রহ করে আপনার ইমেইল ঠিকানা লিখুন।',
-        emailInvalid: 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা দিন।',
-        messageRequired: 'অনুগ্রহ করে একটি সংক্ষিপ্ত বার্তা লিখুন।',
-        messageShort: 'বার্তাটি কমপক্ষে ১০ অক্ষরের হতে হবে।',
-      },
-      errorFallback:
-        'এই মুহূর্তে বার্তা পাঠানো সম্ভব হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
-      errorNetwork:
-        'বার্তা পাঠাতে নেটওয়ার্ক সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন বা সরাসরি কল করুন।',
-      successPrefix: 'ধন্যবাদ,',
-      successSuffix:
-        '! আপনার বার্তাটি আব্দুল বাকির ইমেইলে সফলভাবে পৌঁছে গেছে। জরুরি প্রয়োজনে সরাসরি কল করুন',
-      toastTitle: 'বার্তা সফলভাবে পাঠানো হয়েছে',
-      toastBodyPrefix: 'ধন্যবাদ',
-      toastBodySuffix: ', আব্দুল বাকি শীঘ্রই আপনার বার্তার উত্তর দেবেন।',
-      dismiss: 'নোটিফিকেশন বন্ধ করুন',
     },
     footer: {
       copyright: '© ২০২৬ আব্দুল বাকি',

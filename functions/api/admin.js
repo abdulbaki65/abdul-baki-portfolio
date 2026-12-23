@@ -117,27 +117,6 @@ export async function onRequestPost(context) {
 
     const todayDate = getDhakaDateString();
 
-    // Handle optional authenticated guestbook moderation actions
-    const action = typeof body?.action === 'string' ? body.action.trim() : '';
-    if (action === 'approve_guestbook' || action === 'delete_guestbook') {
-      const entryId = Number(body?.id);
-      if (!Number.isInteger(entryId) || entryId <= 0) {
-        return jsonResponse({ error: 'Invalid guestbook entry ID.' }, 400);
-      }
-
-      if (action === 'approve_guestbook') {
-        await db
-          .prepare('UPDATE guestbook SET approved = 1 WHERE id = ?')
-          .bind(entryId)
-          .run();
-      } else {
-        await db
-          .prepare('DELETE FROM guestbook WHERE id = ?')
-          .bind(entryId)
-          .run();
-      }
-    }
-
     try {
       await db
         .prepare(
@@ -156,7 +135,6 @@ export async function onRequestPost(context) {
       dailyVisitsResult,
       chatLogsResult,
       totalQuestionsRow,
-      guestbookResult,
     ] = await Promise.all([
       db
         .prepare(
@@ -176,18 +154,6 @@ export async function onRequestPost(context) {
       db
         .prepare('SELECT COUNT(*) AS total_questions FROM chat_logs')
         .first(),
-      db
-        .prepare(
-          'SELECT id, name, role, message, approved, created_at FROM guestbook ORDER BY approved ASC, id DESC LIMIT 50'
-        )
-        .all()
-        .catch((gbErr) => {
-          console.error(
-            '[Portfolio /api/admin] D1 guestbook query failed:',
-            gbErr instanceof Error ? gbErr.message : String(gbErr)
-          );
-          return { results: [] };
-        }),
     ]);
 
     const dailyVisits = Array.isArray(dailyVisitsResult?.results)
@@ -202,17 +168,6 @@ export async function onRequestPost(context) {
           id: Number(row.id ?? 0),
           question: String(row.question ?? ''),
           reply: String(row.reply ?? ''),
-          created_at: row.created_at ? String(row.created_at) : null,
-        }))
-      : [];
-
-    const guestbookEntries = Array.isArray(guestbookResult?.results)
-      ? guestbookResult.results.map((row) => ({
-          id: Number(row.id ?? 0),
-          name: String(row.name ?? ''),
-          role: String(row.role ?? ''),
-          message: String(row.message ?? ''),
-          approved: Number(row.approved ?? 0) === 1 ? 1 : 0,
           created_at: row.created_at ? String(row.created_at) : null,
         }))
       : [];
@@ -232,7 +187,6 @@ export async function onRequestPost(context) {
         total_questions: totalQuestions,
         daily_visits: dailyVisits,
         chat_logs: chatLogs,
-        guestbook_entries: guestbookEntries,
       },
       200
     );
