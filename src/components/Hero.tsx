@@ -162,8 +162,15 @@ export function Hero({ onOpenDigitalCard }: HeroProps) {
                   decoding="async"
                   fetchPriority="high"
                   referrerPolicy="no-referrer"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
                   onError={() => setImgError(true)}
-                  className="h-full w-full object-cover object-top"
+                  className="pointer-events-none h-full w-full select-none object-cover object-top"
+                  style={{
+                    WebkitTouchCallout: 'none',
+                    WebkitUserSelect: 'none',
+                    userSelect: 'none',
+                  }}
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-[#0C192C] to-slate-950 p-6 text-center">
@@ -178,6 +185,12 @@ export function Hero({ onOpenDigitalCard }: HeroProps) {
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-t from-[#070B14]/40 via-transparent to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                onContextMenu={(e) => e.preventDefault()}
+                className="absolute inset-0 z-10 rounded-full select-none"
+                style={{ WebkitTouchCallout: 'none' }}
               />
             </div>
           </div>
