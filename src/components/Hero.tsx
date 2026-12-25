@@ -163,8 +163,7 @@ export function Hero({ onOpenDigitalCard }: HeroProps) {
                   fetchPriority="high"
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
-                  className="h-full w-full scale-[1.28] object-cover object-[50%_58%]"
-                  style={{ transformOrigin: '50% 42%' }}
+                  className="h-full w-full object-cover object-top"
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-[#0C192C] to-slate-950 p-6 text-center">
